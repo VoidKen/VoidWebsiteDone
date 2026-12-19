@@ -97,7 +97,7 @@ function createHandler({ data, community, auth = { getSessionFromRequest, isAdmi
 
 module.exports = (req, res) => {
   // Loaded lazily so tests can import createHandler without needing database environment variables.
-  const { sql } = require('./_db');
+  const sql = require('./_botDb').getBotSql();
   const { createData } = require('./_dashboardData');
   const { createCommunity } = require('./_communityData');
   module.exports._real = module.exports._real || createHandler({ data: createData(sql), community: createCommunity(sql) });

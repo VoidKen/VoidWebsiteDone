@@ -57,3 +57,11 @@ and set `DISCORD_REDIRECT_URI` for Preview to match. Leave Production alone unti
 - The Activity tab shows Discord IDs, not names (the site can't look names up without the bot token).
 - If the bot changes its settings shape, keep `api/_guildSettings.js` in step. A test checks that the bot's real defaults pass the validator
   (`test/fixtures/defaults.json`, regenerated from the bot repo) so drift is caught.
+
+## Using a separate database for the bot (e.g. Supabase)
+
+The shop keeps using `POSTGRES_URL` (Vercel's Neon integration). The dashboard can read the bot's own database instead:
+
+1. In Vercel → Settings → Environment Variables add `BOT_DATABASE_URL` with the bot's connection string
+   (for Supabase use the Session pooler string, `postgres.<project-ref>` username, port 5432). Tick Production and Preview.
+2. Redeploy. If `BOT_DATABASE_URL` is not set the dashboard falls back to `POSTGRES_URL`.

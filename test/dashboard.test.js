@@ -391,3 +391,26 @@ test('handler: wheel and command routes enforce levels, origin and validation', 
   assert.equal((await post(h, { r: 'command', g: G }, admin, { action: 'delete', name: 'hi' })).code, 200);
   assert.equal((await call(h, { method: 'POST', query: { r: 'command', g: G }, cookies: admin, body: { action: 'save', name: 'a', response: 'b' }, headers: { 'content-type': 'application/json' } })).code, 403, 'no Origin');
 });
+
+test('botDb: builds numbered placeholders and returns rows', async () => {
+  const Module = require('node:module');
+  const calls = [];
+  const realLoad = Module._load;
+  Module._load = function (request, ...rest) {
+    if (request === 'pg') return { Pool: class { constructor() {} on() {} async query(t, v) { calls.push([t, v]); return { rows: [{ ok: 1 }] }; } } };
+    return realLoad.call(this, request, ...rest);
+  };
+  try {
+    process.env.BOT_DATABASE_URL = 'postgresql://u:p@localhost:5432/db';
+    delete require.cache[require.resolve('../api/_botDb')];
+    const { getBotSql } = require('../api/_botDb');
+    const sql = getBotSql();
+    const out = await sql`SELECT * FROM t WHERE a = ${'x'} AND b = ${2}`;
+    assert.deepEqual(out.rows, [{ ok: 1 }]);
+    assert.equal(calls[0][0], 'SELECT * FROM t WHERE a = $1 AND b = $2');
+    assert.deepEqual(calls[0][1], ['x', 2]);
+  } finally {
+    Module._load = realLoad;
+    delete process.env.BOT_DATABASE_URL;
+  }
+});
